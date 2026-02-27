@@ -14,18 +14,35 @@ function get_tiket() {
 
 function tambah_tiket($data, $file) {
     global $conn;
+    $harga_promo = htmlspecialchars($data['harga_promo']);
+     if($harga_promo > 0){
+        $harga_promo = $harga_promo;
+    } else {
+        $harga_promo = null;
+    }
 
     $tujuan = htmlspecialchars($data['tujuan']);
     $maskapai = htmlspecialchars($data['maskapai']);
     $harga = htmlspecialchars($data['harga']);
     $stok = htmlspecialchars($data['stok']);
-    $harga_promo = !empty($data['harga_promo']) ? htmlspecialchars($data['harga_promo']) : null;
 
     $foto = upload_foto($file);
     if (!$foto) return false;
 
     mysqli_query($conn, "INSERT INTO tiket (tujuan, maskapai, harga, stok, foto, harga_promo) 
         VALUES ('$tujuan', '$maskapai', '$harga', '$stok', '$foto', '$harga_promo')");
+    return mysqli_affected_rows($conn);
+}
+
+function hapus_tiket($id){
+    global $conn;
+    $t = mysqli_query($conn, "SELECT foto FROM tiket WHERE id=$id");
+    $tiket = mysqli_fetch_assoc($t);
+    if($tiket['foto'] && file_exists("uploads/".$tiket['foto'])){
+        unlink("uploads/".$tiket['foto']);
+    }
+
+    mysqli_query($conn, "DELETE FROM tiket WHERE id=$id");
     return mysqli_affected_rows($conn);
 }
 
@@ -58,15 +75,40 @@ function upload_foto($file) {
     return $namaBaru;
 }
 
-function hapus_tiket($id){
+function update_tiket($data, $file, $id) {
     global $conn;
-    $t = mysqli_query($conn, "SELECT foto FROM tiket WHERE id=$id");
-    $tiket = mysqli_fetch_assoc($t);
-    if($tiket['foto'] && file_exists("uploads/".$tiket['foto'])){
-        unlink("uploads/".$tiket['foto']);
+
+    $tujuan = htmlspecialchars($data['tujuan']);
+    $maskapai = htmlspecialchars($data['maskapai']);
+    $harga = htmlspecialchars($data['harga']);
+    $stok = htmlspecialchars($data['stok']);
+
+    
+    if($file['foto']['error'] === 0){
+        $foto = upload_foto($file['foto']);
+        if($foto){
+          
+            $t = mysqli_query($conn, "SELECT foto FROM tiket WHERE id=$id");
+            $tiket = mysqli_fetch_assoc($t);
+            if($tiket['foto'] && file_exists("uploads/".$tiket['foto'])){
+                unlink("uploads/".$tiket['foto']);
+            }
+        }
+    } else {
+        $t = mysqli_query($conn, "SELECT foto FROM tiket WHERE id=$id");
+        $tiket = mysqli_fetch_assoc($t);
+        $foto = $tiket['foto'];
     }
 
-    mysqli_query($conn, "DELETE FROM tiket WHERE id=$id");
+    mysqli_query($conn, "UPDATE tiket SET 
+        tujuan='$tujuan',
+        maskapai='$maskapai',
+        harga='$harga',
+        stok='$stok',
+        foto='$foto'
+        WHERE id=$id
+    ");
+
     return mysqli_affected_rows($conn);
 }
 ?>
